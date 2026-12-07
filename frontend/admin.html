@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/brand_logo.png">
+    <title>UPDATEX | Admin Panel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #f5f7fa;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --card-bg: #ffffff;
+            --card-hover: #f8fafc;
+            --accent-blue: #2563eb;
+            --accent-purple: #9333ea;
+            --accent-gradient: linear-gradient(135deg, #2563eb, #9333ea);
+            --text-primary: #1f2937;
+            --text-secondary: #4b5563;
+            --border-color: rgba(0, 0, 0, 0.1);
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #ca8a04;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-deep);
+            color: var(--text-primary);
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 0% 0%, rgba(61, 138, 255, 0.06) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(168, 85, 247, 0.06) 0%, transparent 50%);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Login View */
+        .login-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 32px 28px;
+            box-shadow: 0 12px 35px rgba(15, 23, 42, 0.07);
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .login-brand {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .login-subtitle {
+            font-size: 0.92rem;
+            color: var(--text-secondary);
+            margin-top: 6px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 11px 14px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .form-input:focus {
+            background: #ffffff;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+        }
+
+        .login-error {
+            background: rgba(220, 38, 38, 0.08);
+            color: var(--danger);
+            border: 1px solid rgba(220, 38, 38, 0.2);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 12px 16px;
+            font-family: inherit;
+            font-size: 0.98rem;
+            font-weight: 600;
+            color: #ffffff;
+            background: var(--accent-gradient);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: opacity 0.2s ease, transform 0.15s ease;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.95;
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .login-footer {
+            margin-top: 18px;
+            text-align: center;
+        }
+
+        .login-footer a {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-decoration: none;
+        }
+
+        .login-footer a:hover {
+            color: var(--accent-blue);
+        }
+
+        /* App Layout */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .top-header {
+            height: 70px;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-link {
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-area h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+        }
+
+        .admin-badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(37, 99, 235, 0.1);
+            color: var(--accent-blue);
+            border: 1px solid rgba(37, 99, 235, 0.2);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-btn {
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 600;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .header-btn:hover {
+            color: var(--accent-blue);
+            border-color: rgba(37, 99, 235, 0.35);
+            background: rgba(37, 99, 235, 0.04);
+        }
+
+        .header-btn.logout:hover {
+            color: var(--danger);
+            border-color: rgba(220, 38, 38, 0.35);
+            background: rgba(220, 38, 38, 0.04);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .pulse {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+        }
+
+        .pulse.offline {
+            background: var(--danger);
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+        }
+
+        /* Main Content */
+        .content-area {
+            max-width: 960px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 28px 24px 48px;
+            flex: 1;
+        }
+
+        .page-intro {
+            margin-bottom: 20px;
+        }
+
+        .page-intro h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .page-intro p {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Tabs */
+        .main-tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        .main-tab {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 8px 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .main-tab:hover {
+            color: var(--text-primary);
+        }
+
+        .main-tab.active {
+            color: var(--accent-blue);
+        }
+
+        .main-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -9px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--accent-blue);
+        }
+
+        .main-tab-pane {
+            display: none;
+        }
+
+        .main-tab-pane.active {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Settings Cards */
+        .settings-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .setting-info {
+            flex: 1;
+            min-width: 240px;
+        }
+
+        .setting-title-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+
+        .setting-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: rgba(37, 99, 235, 0.1);
+            color: var(--accent-blue);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .setting-info h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .state-badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        .state-badge.on {
+            background: rgba(22, 163, 74, 0.12);
+            color: var(--success);
+            border: 1px solid rgba(22, 163, 74, 0.25);
+        }
+
+        .state-badge.off {
+            background: rgba(220, 38, 38, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(220, 38, 38, 0.2);
+        }
+
+        .setting-desc {
+            font-size: 0.92rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin-left: 48px;
+        }
+
+        .setting-meta {
+            margin-top: 10px;
+            margin-left: 48px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .meta-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--success);
+        }
+
+        .meta-dot.warn {
+            background: var(--warning);
+        }
+
+        /* Toggle Switch */
+        .toggle-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toggle-label-text {
+            font-size: 0.85rem;
+            font-weight: 700;
+            min-width: 30px;
+            text-align: right;
+            color: var(--text-secondary);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 56px;
+            height: 30px;
+            cursor: pointer;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            inset: 0;
+            background-color: #cbd5e1;
+            border-radius: 999px;
+            transition: background-color 0.25s ease;
+        }
+
+        .slider::before {
+            content: "";
+            position: absolute;
+            height: 22px;
+            width: 22px;
+            left: 4px;
+            bottom: 4px;
+            background-color: #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+            transition: transform 0.25s ease;
+        }
+
+        .switch input:checked + .slider {
+            background: var(--accent-gradient);
+        }
+
+        .switch input:checked + .slider::before {
+            transform: translateX(26px);
+        }
+
+        .switch input:disabled + .slider {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Mini status grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+
+        .stat-box {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px 18px;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-top: 4px;
+            color: var(--text-primary);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            padding: 12px 18px;
+            border-radius: 10px;
+            background: #1f2937;
+            color: #ffffff;
+            font-size: 0.9rem;
+            font-weight: 500;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.16);
+            opacity: 0;
+            transform: translateY(12px);
+            pointer-events: none;
+            transition: all 0.25s ease;
+            z-index: 200;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.error {
+            background: var(--danger);
+        }
+
+        @media (max-width: 640px) {
+            .top-header {
+                padding: 0 16px;
+            }
+
+            .status-pill {
+                display: none;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .setting-desc,
+            .setting-meta {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Login View -->
+    <div id="login-view" class="login-wrapper">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="login-brand">UPDATEX</div>
+                <p class="login-subtitle">Admin Login</p>
+            </div>
+
+            <div id="login-error" class="login-error hidden">Invalid ID or password</div>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="admin-id">ID</label>
+                    <input type="text" id="admin-id" class="form-input" placeholder="Enter Admin ID" autocomplete="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="admin-password">Password</label>
+                    <input type="password" id="admin-password" class="form-input" placeholder="Enter Password" autocomplete="current-password" required>
+                </div>
+                <button type="submit" id="login-btn" class="btn-primary">Sign In</button>
+            </form>
+
+            <div class="login-footer">
+                <a href="/">&larr; Back to Dashboard</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel View -->
+    <div id="admin-view" class="app-container hidden">
+        <header class="top-header">
+            <div class="logo-area">
+                <a href="/" class="logo-link">
+                    <h2>UPDATEX</h2>
+                </a>
+                <span class="admin-badge">Admin</span>
+            </div>
+
+            <div class="header-actions">
+                <a href="/" class="header-btn">&larr; Dashboard</a>
+                <div class="status-pill">
+                    <span id="status-dot" class="pulse"></span>
+                    <span id="backend-status">Checking...</span>
+                </div>
+                <button id="logout-btn" class="header-btn logout">Logout</button>
+            </div>
+        </header>
+
+        <main class="content-area">
+            <div class="page-intro">
+                <h1>Admin Console</h1>
+                <p>Signed in as <strong id="signed-in-user">Admin</strong>. Manage live notification controls and runtime preferences.</p>
+            </div>
+
+            <div class="main-tabs">
+                <button class="main-tab active" data-target="settings">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    Settings
+                </button>
+            </div>
+
+            <div id="tab-settings" class="main-tab-pane active">
+                <div class="settings-card">
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <div class="setting-title-row">
+                                <span class="setting-icon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                    </svg>
+                                </span>
+                                <h3>Telegram Messages</h3>
+                                <span id="telegram-badge" class="state-badge off">OFF</span>
+                            </div>
+                            <p class="setting-desc">
+                                Send real-time NSE &amp; BSE corporate announcement alerts to your Telegram channel. Turning this off pauses outgoing Telegram messages while keeping the live web dashboard active.
+                            </p>
+                            <div class="setting-meta">
+                                <span id="telegram-config-dot" class="meta-dot"></span>
+                                <span id="telegram-config-text">Checking Telegram bot configuration...</span>
+                            </div>
+                        </div>
+
+                        <div class="toggle-control">
+                            <span id="telegram-toggle-text" class="toggle-label-text">OFF</span>
+                            <label class="switch" aria-label="Toggle Telegram messages">
+                                <input type="checkbox" id="telegram-toggle" disabled>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">NSE Items Today</div>
+                        <div id="stat-nse" class="stat-value">--</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">BSE Items Today</div>
+                        <div id="stat-bse" class="stat-value">--</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Active Dashboard Clients</div>
+                        <div id="stat-ws" class="stat-value">--</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const loginView = document.getElementById("login-view");
+        const adminView = document.getElementById("admin-view");
+        const loginForm = document.getElementById("login-form");
+        const loginBtn = document.getElementById("login-btn");
+        const loginError = document.getElementById("login-error");
+        const adminIdInput = document.getElementById("admin-id");
+        const adminPasswordInput = document.getElementById("admin-password");
+        const logoutBtn = document.getElementById("logout-btn");
+        const signedInUser = document.getElementById("signed-in-user");
+
+        const telegramToggle = document.getElementById("telegram-toggle");
+        const telegramBadge = document.getElementById("telegram-badge");
+        const telegramToggleText = document.getElementById("telegram-toggle-text");
+        const telegramConfigDot = document.getElementById("telegram-config-dot");
+        const telegramConfigText = document.getElementById("telegram-config-text");
+        const statusDot = document.getElementById("status-dot");
+        const backendStatus = document.getElementById("backend-status");
+        const statNse = document.getElementById("stat-nse");
+        const statBse = document.getElementById("stat-bse");
+        const statWs = document.getElementById("stat-ws");
+        const toastEl = document.getElementById("toast");
+
+        let toastTimer = null;
+        let statusInterval = null;
+
+        function showToast(message, isError = false) {
+            toastEl.textContent = message;
+            toastEl.classList.toggle("error", isError);
+            toastEl.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastEl.classList.remove("show");
+            }, 2600);
+        }
+
+        function showLoginView() {
+            adminView.classList.add("hidden");
+            loginView.classList.remove("hidden");
+            if (statusInterval) {
+                clearInterval(statusInterval);
+                statusInterval = null;
+            }
+            adminIdInput.focus();
+        }
+
+        function showAdminView(username) {
+            signedInUser.textContent = username || "Admin";
+            loginView.classList.add("hidden");
+            adminView.classList.remove("hidden");
+            loadAdminSettings();
+            loadStatus();
+            if (!statusInterval) {
+                statusInterval = setInterval(loadStatus, 15000);
+            }
+        }
+
+        function renderTelegramState(enabled, configured) {
+            telegramToggle.checked = Boolean(enabled);
+            telegramBadge.textContent = enabled ? "ON" : "OFF";
+            telegramBadge.classList.toggle("on", enabled);
+            telegramBadge.classList.toggle("off", !enabled);
+            telegramToggleText.textContent = enabled ? "ON" : "OFF";
+            telegramToggleText.style.color = enabled ? "var(--success)" : "var(--text-secondary)";
+
+            if (configured === true) {
+                telegramConfigDot.classList.remove("warn");
+                telegramConfigText.textContent = "Bot token and chat ID are configured.";
+            } else if (configured === false) {
+                telegramConfigDot.classList.add("warn");
+                telegramConfigText.textContent = "TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is missing in environment.";
+            }
+        }
+
+        async function checkAuth() {
+            try {
+                const resp = await fetch("/api/admin/me");
+                if (resp.ok) {
+                    const data = await resp.json();
+                    showAdminView(data.username);
+                    return;
+                }
+            } catch (err) {
+                console.error("Auth check failed:", err);
+            }
+            showLoginView();
+        }
+
+        loginForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            loginError.classList.add("hidden");
+            loginBtn.disabled = true;
+            loginBtn.textContent = "Signing in...";
+
+            try {
+                const resp = await fetch("/api/admin/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        username: adminIdInput.value.trim(),
+                        password: adminPasswordInput.value
+                    })
+                });
+
+                if (!resp.ok) {
+                    const errData = await resp.json().catch(() => ({}));
+                    loginError.textContent = errData.detail || "Invalid ID or password";
+                    loginError.classList.remove("hidden");
+                    adminPasswordInput.value = "";
+                    adminPasswordInput.focus();
+                    return;
+                }
+
+                const data = await resp.json();
+                adminPasswordInput.value = "";
+                showAdminView(data.username);
+                showToast(`Welcome, ${data.username}`);
+            } catch (err) {
+                loginError.textContent = "Unable to connect to server.";
+                loginError.classList.remove("hidden");
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = "Sign In";
+            }
+        });
+
+        logoutBtn.addEventListener("click", async () => {
+            try {
+                await fetch("/api/admin/logout", { method: "POST" });
+            } catch (err) {}
+            showLoginView();
+            showToast("Logged out");
+        });
+
+        async function loadAdminSettings() {
+            try {
+                const resp = await fetch("/api/admin/settings");
+                if (resp.status === 401) {
+                    showLoginView();
+                    return;
+                }
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                renderTelegramState(data.telegram_enabled, data.telegram_configured);
+                telegramToggle.disabled = false;
+            } catch (err) {
+                console.error("Failed to load settings:", err);
+                telegramConfigDot.classList.add("warn");
+                telegramConfigText.textContent = "Unable to load settings from server.";
+                showToast("Failed to load admin settings", true);
+            }
+        }
+
+        async function loadStatus() {
+            try {
+                const resp = await fetch("/api/status");
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                statusDot.classList.remove("offline");
+                backendStatus.textContent = data.status === "online" ? "Connected" : data.status;
+                statNse.textContent = data.services?.NSE?.count ?? 0;
+                statBse.textContent = data.services?.BSE?.count ?? 0;
+                statWs.textContent = data.websockets ?? 0;
+            } catch (err) {
+                statusDot.classList.add("offline");
+                backendStatus.textContent = "Offline";
+            }
+        }
+
+        telegramToggle.addEventListener("change", async () => {
+            const desiredState = telegramToggle.checked;
+            telegramToggle.disabled = true;
+
+            try {
+                const resp = await fetch("/api/admin/settings", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ telegram_enabled: desiredState })
+                });
+                if (resp.status === 401) {
+                    showLoginView();
+                    showToast("Session expired. Please log in again.", true);
+                    return;
+                }
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                renderTelegramState(data.telegram_enabled, data.telegram_configured);
+                showToast(
+                    data.telegram_enabled
+                        ? "Telegram messages turned ON"
+                        : "Telegram messages turned OFF"
+                );
+            } catch (err) {
+                console.error("Failed to update Telegram setting:", err);
+                renderTelegramState(!desiredState, undefined);
+                showToast("Failed to update Telegram setting", true);
+            } finally {
+                telegramToggle.disabled = false;
+            }
+        });
+
+        // Tab switching (ready for additional admin tabs)
+        document.querySelectorAll(".main-tab").forEach((tab) => {
+            tab.addEventListener("click", () => {
+                document.querySelectorAll(".main-tab").forEach((t) => t.classList.remove("active"));
+                document.querySelectorAll(".main-tab-pane").forEach((p) => p.classList.remove("active"));
+                tab.classList.add("active");
+                const target = document.getElementById(`tab-${tab.dataset.target}`);
+                if (target) target.classList.add("active");
+            });
+        });
+
+        checkAuth();
+    </script>
+</body>
+
+</html>

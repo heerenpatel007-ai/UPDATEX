@@ -1,6 +1,7 @@
 import json, asyncio, os, aiohttp
 from datetime import datetime
 from services.utils import strip_tags
+from services.settings_store import is_telegram_enabled
 
 # Configuration
 BASE_DIR    = os.path.dirname(os.path.abspath(__file__))
@@ -24,7 +25,7 @@ def parse_any_date(date_str):
 
 
 async def send_telegram(bot_token, chat_id, message):
-    if not bot_token or not chat_id: return
+    if not is_telegram_enabled() or not bot_token or not chat_id: return
     url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
     payload = {"chat_id": chat_id, "text": message, "parse_mode": "HTML", "disable_web_page_preview": True}
     async with aiohttp.ClientSession() as session:
@@ -73,6 +74,8 @@ class SocketManager:
 
     async def watch_and_broadcast(self):
         print("[Dispatcher] Final Chronological Order System Active.")
+        if not is_telegram_enabled():
+            print("[Dispatcher] Telegram alerts are paused (TELEGRAM_ENABLED is false).")
         bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
         chat_id   = os.getenv("TELEGRAM_CHAT_ID")
 
@@ -135,7 +138,7 @@ class SocketManager:
                     await self.broadcast(item)
 
                     # B. Send to Telegram (Only NSE/BSE)
-                    if source in ["NSE", "BSE"] and bot_token and chat_id:
+                    if is_telegram_enabled() and source in ["NSE", "BSE"] and bot_token and chat_id:
                         msg = self._build_telegram_msg(item, source)
                         await send_telegram(bot_token, chat_id, msg)
                         await asyncio.sleep(0.5) # Protect Telegram limits

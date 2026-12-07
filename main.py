@@ -1,11 +1,15 @@
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Request, Response, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 import asyncio
+import hashlib
+import hmac
 import json
 import os
 import re
 import shutil
+import time
 from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from datetime import datetime, timedelta
@@ -13,6 +17,7 @@ from datetime import datetime, timedelta
 from services.socket_manager  import socket_manager
 from services.nse_service     import run_nse_worker
 from services.bse_service     import run_bse_worker
+from services.settings_store  import get_settings, update_settings, is_telegram_enabled
 from services.Extra.angel_one import angel_service
 import aiohttp
 from pydantic import BaseModel
@@ -109,7 +114,12 @@ async def get_status():
                 count = len(data)
             except: pass
         services[name] = {"count": count}
-    return {"status": "online", "websockets": len(socket_manager.active_connections), "services": services}
+    return {
+        "status": "online",
+        "websockets": len(socket_manager.active_connections),
+        "telegram_enabled": is_telegram_enabled(),
+        "services": services,
+    }
 
 @app.get("/api/feed")
 async def get_feed():
@@ -286,6 +296,211 @@ async def analyze_script(symbol: str):
         return {"status": "error", "message": str(e)}
 
 
+
+
+ADMIN_COOKIE_NAME = "updatex_admin_session"
+ADMIN_SESSION_TTL = 60 * 60 * 24 * 7  # 7 days
+
+
+def _admin_credentials():
+    username = os.getenv("ADMIN_USERNAME", "Hiren")
+    password = os.getenv("ADMIN_PASSWORD", "1111")
+    secret = os.getenv("ADMIN_SESSION_SECRET", f"updatex-admin::{username}::{password}")
+    return username, password, secret
+
+
+def _create_admin_token(username: str, secret: str) -> str:
+    exp = int(time.time()) + ADMIN_SESSION_TTL
+    payload = f"{username}:{exp}"
+    sig = hmac.new(secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{payload}:{sig}"
+
+
+def _verify_admin_token(token: str) -> bool:
+    if not token:
+        return False
+    expected_user, _, secret = _admin_credentials()
+    parts = token.rsplit(":", 2)
+    if len(parts) != 3:
+        return False
+    username, exp_str, sig = parts
+    try:
+        exp = int(exp_str)
+    except ValueError:
+        return False
+    if time.time() > exp:
+        return False
+    if not hmac.compare_digest(username, expected_user):
+        return False
+    payload = f"{username}:{exp_str}"
+    expected_sig = hmac.new(secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(sig, expected_sig)
+
+
+def _require_admin(request: Request):
+    token = request.cookies.get(ADMIN_COOKIE_NAME, "")
+    if not _verify_admin_token(token):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+
+class AdminLoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class AdminSettingsUpdate(BaseModel):
+    telegram_enabled: bool
+
+
+@app.post("/api/admin/login")
+async def admin_login(payload: AdminLoginRequest, request: Request, response: Response):
+    expected_user, expected_pass, secret = _admin_credentials()
+    user_ok = hmac.compare_digest(payload.username.strip(), expected_user)
+    pass_ok = hmac.compare_digest(payload.password, expected_pass)
+    if not (user_ok and pass_ok):
+        raise HTTPException(status_code=401, detail="Invalid ID or password")
+
+    token = _create_admin_token(expected_user, secret)
+    is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    response.set_cookie(
+        key=ADMIN_COOKIE_NAME,
+        value=token,
+        max_age=ADMIN_SESSION_TTL,
+        httponly=True,
+        samesite="lax",
+        secure=is_https,
+        path="/",
+    )
+    return {"status": "success", "username": expected_user}
+
+
+@app.post("/api/admin/logout")
+async def admin_logout(response: Response):
+    response.delete_cookie(key=ADMIN_COOKIE_NAME, path="/")
+    return {"status": "success"}
+
+
+@app.get("/api/admin/me")
+async def admin_me(request: Request):
+    _require_admin(request)
+    expected_user, _, _ = _admin_credentials()
+    return {"authenticated": True, "username": expected_user}
+
+
+@app.get("/api/admin/settings")
+async def get_admin_settings(request: Request):
+    _require_admin(request)
+    settings = get_settings()
+    bot_configured = bool(os.getenv("TELEGRAM_BOT_TOKEN") and os.getenv("TELEGRAM_CHAT_ID"))
+    return {
+        **settings,
+        "telegram_configured": bot_configured,
+    }
+
+
+@app.post("/api/admin/settings")
+async def update_admin_settings(payload: AdminSettingsUpdate, request: Request):
+    _require_admin(request)
+    updated = update_settings({"telegram_enabled": payload.telegram_enabled})
+    bot_configured = bool(os.getenv("TELEGRAM_BOT_TOKEN") and os.getenv("TELEGRAM_CHAT_ID"))
+    status_label = "ENABLED" if updated["telegram_enabled"] else "PAUSED"
+    print(f"[Admin] Telegram alerts {status_label}.")
+    return {
+        "status": "success",
+        **updated,
+        "telegram_configured": bot_configured,
+    }
+
+
+@app.get("/api/indexview/options")
+async def get_indexview_options(index: str = "NIFTY"):
+    return await angel_service.get_index_options_chain(index_name=index, count_each=5)
+
+
+@app.get("/api/indexview/candles")
+async def get_indexview_candles(
+    token: str,
+    interval: str = "5m",
+    exchange: str = "NFO",
+):
+    return await angel_service.get_option_candles(
+        token=token,
+        exchange=exchange,
+        interval=interval,
+    )
+
+
+@app.websocket("/ws/indexview/{exchange}/{token}")
+async def indexview_websocket(websocket: WebSocket, exchange: str, token: str):
+    await websocket.accept()
+    exch = exchange.upper()
+
+    if not angel_service.is_configured():
+        await websocket.send_json({
+            "type": "status",
+            "live": False,
+            "reason": "angel_not_configured",
+        })
+        try:
+            while True:
+                await websocket.receive_text()
+        except WebSocketDisconnect:
+            return
+
+    q = await angel_service.subscribe_queue(token, exch)
+    IST_OFFSET = 19800
+
+    try:
+        while True:
+            try:
+                tick = await asyncio.wait_for(q.get(), timeout=3.0)
+                ltp_raw = tick.get("last_traded_price")
+                if ltp_raw is None:
+                    continue
+                ltp = round(float(ltp_raw) / 100.0, 2)
+                prev_close_raw = tick.get("closed_price")
+                atp_raw = tick.get("average_traded_price")
+                exch_ts_ms = tick.get("exchange_timestamp")
+                ts_sec = int(exch_ts_ms / 1000) if exch_ts_ms else int(time.time())
+
+                await websocket.send_json({
+                    "type": "tick",
+                    "token": str(token),
+                    "ltp": ltp,
+                    "prev_close": round(float(prev_close_raw) / 100.0, 2) if prev_close_raw else None,
+                    "atp": round(float(atp_raw) / 100.0, 2) if atp_raw else None,
+                    "volume": int(tick.get("volume_trade_for_the_day", 0) or 0),
+                    "oi": int(tick.get("open_interest", 0) or 0),
+                    "time": ts_sec + IST_OFFSET,
+                })
+            except asyncio.TimeoutError:
+                # Fallback REST LTP poll if socket tick hasn't arrived yet
+                if not angel_service.is_connected:
+                    ltp_map = await angel_service.get_batch_ltp(exch, [token])
+                    ltp = ltp_map.get(str(token))
+                    if ltp is not None:
+                        await websocket.send_json({
+                            "type": "tick",
+                            "token": str(token),
+                            "ltp": round(float(ltp), 2),
+                            "time": int(time.time()) + IST_OFFSET,
+                            "source": "poll",
+                        })
+                else:
+                    # Keep WebSocket alive with a lightweight heartbeat
+                    await websocket.send_json({"type": "heartbeat"})
+    except WebSocketDisconnect:
+        pass
+    except Exception as e:
+        print(f"[IndexView WS Error] {exch}:{token} -> {e}")
+    finally:
+        await angel_service.unsubscribe_queue(token, q, exch)
+
+
+@app.get("/admin")
+@app.get("/admin/")
+async def admin_page():
+    return FileResponse(os.path.join(BASE_DIR, "frontend", "admin.html"))
 
 
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")

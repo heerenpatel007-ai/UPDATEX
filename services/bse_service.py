@@ -3,6 +3,7 @@ from datetime import datetime
 from dotenv import load_dotenv
 from aiogram import Bot
 from services.utils import strip_tags
+from services.settings_store import is_telegram_enabled
 import pytz
 
 load_dotenv()
@@ -22,7 +23,7 @@ HEADERS     = {
 
 
 async def send_telegram(bot: Bot, text: str):
-    if not bot: return
+    if not is_telegram_enabled() or not bot: return
     try:
         await bot.send_message(chat_id=CHAT_ID, text=text, parse_mode="HTML", disable_web_page_preview=True)
     except Exception as e:
@@ -33,7 +34,10 @@ async def run_bse_worker():
     last_reset_date = datetime.now(pytz.timezone("Asia/Kolkata")).date()
     first_run = True
     
-    if not BOT_TOKEN:
+    if not is_telegram_enabled():
+        print("[BSE] Telegram alerts are paused (TELEGRAM_ENABLED is false).")
+        bot = None
+    elif not BOT_TOKEN:
         print("[BSE Warning] TELEGRAM_BOT_TOKEN not found. Telegram alerts will be skipped.")
         bot = None
     else:
