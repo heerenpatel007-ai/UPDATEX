@@ -669,6 +669,102 @@
             border-color: rgba(37, 99, 235, 0.35);
             color: var(--accent-blue);
         }
+        .iv-ind-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            padding: 2px 8px 2px 3px;
+        }
+        .iv-ind-pill.active {
+            background: rgba(37, 99, 235, 0.06);
+            border-color: rgba(37, 99, 235, 0.3);
+        }
+        .iv-ind-param {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        .iv-ind-input {
+            width: 42px;
+            padding: 2px 5px;
+            font-family: inherit;
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            text-align: center;
+            outline: none;
+        }
+        .iv-ind-input:focus {
+            border-color: var(--accent-blue);
+        }
+        .iv-signal-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 8px 14px;
+            flex-shrink: 0;
+        }
+        .iv-signal-bar.hidden {
+            display: none;
+        }
+        .iv-signal-checks {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .iv-check-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+        .iv-check-chip.pass {
+            background: rgba(22, 163, 74, 0.12);
+            color: var(--success);
+            border-color: rgba(22, 163, 74, 0.3);
+        }
+        .iv-check-chip.fail {
+            background: rgba(239, 68, 68, 0.08);
+            color: #dc2626;
+            border-color: rgba(239, 68, 68, 0.22);
+        }
+        .iv-signal-badge {
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            padding: 5px 14px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+        .iv-signal-badge.buy {
+            background: linear-gradient(135deg, #16a34a, #059669);
+            color: #ffffff;
+            border-color: transparent;
+            box-shadow: 0 2px 10px rgba(22, 163, 74, 0.3);
+        }
         .iv-chart-card {
             flex: 1;
             min-height: 0;
@@ -683,8 +779,37 @@
         #iv-chart-container {
             width: 100%;
             height: 100%;
-            min-height: 360px;
+            min-height: 240px;
             flex: 1;
+        }
+        .iv-rsi-pane {
+            height: 135px;
+            width: 100%;
+            border-top: 1px solid var(--border-color);
+            position: relative;
+            flex-shrink: 0;
+            background: #ffffff;
+        }
+        .iv-rsi-pane.hidden {
+            display: none;
+        }
+        #iv-rsi-container {
+            width: 100%;
+            height: 100%;
+        }
+        .iv-rsi-legend {
+            position: absolute;
+            top: 6px;
+            left: 14px;
+            z-index: 10;
+            pointer-events: none;
+            font-size: 0.76rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 2px 8px;
+            border-radius: 6px;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            color: var(--accent-purple);
         }
         .iv-ohlc-legend {
             position: absolute;
@@ -938,6 +1063,18 @@
                             </div>
                         </div>
 
+                        <!-- Live Custom Buy Signal Checklist -->
+                        <div id="iv-signal-bar" class="iv-signal-bar hidden">
+                            <div class="iv-signal-checks" id="iv-signal-checks">
+                                <span class="iv-ind-label">Buy Strategy:</span>
+                                <span class="iv-check-chip" id="iv-chk-st">ST(10,3): --</span>
+                                <span class="iv-check-chip" id="iv-chk-vwap">VWAP(hlc3): --</span>
+                                <span class="iv-check-chip" id="iv-chk-ema200">EMA 200: --</span>
+                                <span class="iv-check-chip" id="iv-chk-rsi">RSI &gt; 60: --</span>
+                            </div>
+                            <span id="iv-signal-badge" class="iv-signal-badge">WAIT</span>
+                        </div>
+
                         <!-- Interactive Candlestick Chart Area -->
                         <div class="iv-chart-card">
                             <div id="iv-ohlc-legend" class="iv-ohlc-legend" style="display:none;">
@@ -946,6 +1083,11 @@
                             </div>
 
                             <div id="iv-chart-container"></div>
+
+                            <div id="iv-rsi-pane" class="iv-rsi-pane hidden">
+                                <div id="iv-rsi-legend" class="iv-rsi-legend">RSI(14): --</div>
+                                <div id="iv-rsi-container"></div>
+                            </div>
 
                             <div id="iv-chart-overlay" class="iv-overlay">
                                 <h4 id="iv-overlay-title">Loading IndexView...</h4>

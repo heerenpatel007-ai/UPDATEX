@@ -53,11 +53,11 @@ INDEX_CONFIG = {
 }
 
 INTERVAL_MAP = {
-    "1m": ("ONE_MINUTE", 60, 3),
-    "3m": ("THREE_MINUTE", 180, 5),
-    "5m": ("FIVE_MINUTE", 300, 7),
-    "15m": ("FIFTEEN_MINUTE", 900, 15),
-    "1d": ("ONE_DAY", 86400, 60),
+    "1m": ("ONE_MINUTE", 60, 5),
+    "3m": ("THREE_MINUTE", 180, 10),
+    "5m": ("FIVE_MINUTE", 300, 15),
+    "15m": ("FIFTEEN_MINUTE", 900, 30),
+    "1d": ("ONE_DAY", 86400, 365),
 }
 
 
@@ -89,6 +89,8 @@ class AngelOneService:
         self.nfo_options = []
         self.nfo_by_token = {}
         self.subscribers = {}  # token (str) -> set of asyncio.Queue
+        self.session_date = None
+        self.tokens_loaded_date = None
 
     def is_configured(self) -> bool:
         return all([self.api_key, self.client_id, self.password, self.totp_key])
@@ -170,18 +172,39 @@ class AngelOneService:
                         f"[AngelOne] Loaded {len(self.token_map)} equity/BSE symbols "
                         f"and {len(self.nfo_options)} NFO options."
                     )
+                    self.tokens_loaded_date = datetime.now(IST).date()
 
         except Exception as e:
             print(f"[AngelOne] Error loading tokens: {e}")
 
-    def _ensure_session(self) -> bool:
+    def _ensure_session(self, force_refresh: bool = False) -> bool:
         if not self.is_configured():
             return False
         if self.smart_api is None:
             self.smart_api = SmartConnect(api_key=self.api_key)
-        if not hasattr(self, "auth_token") or not self.auth_token:
+        today_ist = datetime.now(IST).date()
+        needs_login = (
+            force_refresh
+            or not getattr(self, "auth_token", None)
+            or self.session_date != today_ist
+        )
+        if needs_login:
+            if self.sws and self.is_connected:
+                try:
+                    self.sws.close_connection()
+                except Exception:
+                    pass
+                self.is_connected = False
             return self.generate_session()
         return True
+
+    @staticmethod
+    def _is_token_expired_response(res) -> bool:
+        if not isinstance(res, dict) or res.get("status"):
+            return False
+        err_code = str(res.get("errorcode", "")).upper()
+        msg = str(res.get("message", "")).lower()
+        return err_code in ("AG8001", "AG8002", "AB1010") or "invalid token" in msg or "token expired" in msg
 
     async def get_ltp(self, symbol_or_code):
         """Fetch LTP using Angel One REST API."""
@@ -231,6 +254,8 @@ class AngelOneService:
             try:
                 exchange_tokens = {exchange: [str(t) for t in tokens]}
                 res = self.smart_api.getMarketData("LTP", exchange_tokens)
+                if self._is_token_expired_response(res) and self._ensure_session(force_refresh=True):
+                    res = self.smart_api.getMarketData("LTP", exchange_tokens)
                 out = {}
                 if res and res.get("status") and res.get("data"):
                     for row in res["data"].get("fetched", []):
@@ -272,6 +297,11 @@ class AngelOneService:
         if idx not in INDEX_CONFIG:
             idx = "NIFTY"
         cfg = INDEX_CONFIG[idx]
+
+        # Refresh ScripMaster once per IST trading day so weekly expiries stay current
+        today_ist = datetime.now(IST).date()
+        if self.tokens_loaded_date != today_ist:
+            await self.load_tokens()
 
         # 1. Spot price (Angel One primary, yfinance fallback)
         spot = await self.get_ltp(idx)
@@ -415,6 +445,8 @@ class AngelOneService:
                     "todate": now_ist.strftime("%Y-%m-%d %H:%M"),
                 }
                 res = self.smart_api.getCandleData(historic_param)
+                if self._is_token_expired_response(res) and self._ensure_session(force_refresh=True):
+                    res = self.smart_api.getCandleData(historic_param)
                 if not res or not res.get("status"):
                     return {
                         "status": "error",
@@ -543,6 +575,7 @@ class AngelOneService:
                 print(f"[AngelOne] Session generated for {self.client_id}")
                 self.auth_token = data["data"]["jwtToken"]
                 self.feed_token = self.smart_api.getfeedToken()
+                self.session_date = datetime.now(IST).date()
                 return True
             else:
                 print(f"[AngelOne] Session failed: {(data or {}).get('message')}")
