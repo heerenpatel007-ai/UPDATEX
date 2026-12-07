@@ -392,9 +392,8 @@
     // ── Indicator Rendering & Computation ───────────────────────────────────
     function renderIndicatorBar() {
         const chips = [];
-        chips.push('<span class="iv-ind-label">Indicators:</span>');
         if (indicatorRegistry.length === 0) {
-            chips.push('<span id="iv-ind-empty" style="font-size: 0.78rem; color: var(--text-secondary);">Ready to add</span>');
+            chips.push('<span id="iv-ind-empty" style="font-size: 0.74rem; color: var(--text-secondary);">No indicators</span>');
         } else {
             indicatorRegistry.forEach((ind) => {
                 const isOn = indicatorEnabled.get(ind.id) !== false;
@@ -513,17 +512,17 @@
             }
         };
 
-        setChip(elChkSt, 'ST(10,3)', status.stPass, status.stText);
-        setChip(elChkVwap, 'VWAP(hlc3)', status.vwapPass, status.vwapText);
-        setChip(elChkEma200, 'EMA 200', status.ema200Pass, status.ema200Text);
-        setChip(elChkRsi, 'RSI > 60', status.rsiPass, status.rsiText);
+        setChip(elChkSt, 'ST', status.stPass, status.stText);
+        setChip(elChkVwap, 'VWAP', status.vwapPass, status.vwapText);
+        setChip(elChkEma200, 'EMA200', status.ema200Pass, status.ema200Text);
+        setChip(elChkRsi, 'RSI>60', status.rsiPass, status.rsiText);
 
         if (status.isBuy) {
             elSignalBadge.classList.add('buy');
-            elSignalBadge.textContent = '★ BUY SIGNAL';
+            elSignalBadge.textContent = '★ BUY';
         } else {
             elSignalBadge.classList.remove('buy');
-            elSignalBadge.textContent = `WAIT (${status.passedCount}/4)`;
+            elSignalBadge.textContent = `WAIT ${status.passedCount}/4`;
         }
     }
 

@@ -146,8 +146,8 @@ function prependCard(item) {
     seenItems.add(itemKey);
 
     const source = (item.source || '').toLowerCase();
-    let colId = 'feed-nse';
-    if (source === 'bse') colId = 'feed-bse';
+    if (source === 'bse') return;
+    const colId = 'feed-nse';
     
     const container = document.getElementById(colId);
     if (!container) return;
@@ -171,7 +171,7 @@ function prependCard(item) {
 
 // ── Initial data load ───────────────────────────────────────────────────────
 async function loadFeed() {
-    const cols = ['nse', 'bse'];
+    const cols = ['nse'];
     cols.forEach(c => {
         const el = document.getElementById(`feed-${c}`);
         if(el) el.innerHTML = `<p style="font-size:0.7rem;color:var(--text-secondary);text-align:center;padding:20px;">Loading...</p>`;
