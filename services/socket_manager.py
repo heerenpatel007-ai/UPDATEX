@@ -41,8 +41,8 @@ class SocketManager:
         self._initialize_history()
 
     def _initialize_history(self):
-        for filename, id_key, time_key in [("nse_service.json", "attchmntFile", "an_dt"), ("bse_service.json", "NEWSID", "NEWS_DT")]:
-            source = "NSE" if "nse" in filename else "BSE"
+        for filename, id_key, time_key in [("nse_service.json", "attchmntFile", "an_dt")]:
+            source = "NSE"
             path = os.path.join(BASE_DIR, filename)
             if os.path.exists(path):
                 try:
@@ -53,7 +53,7 @@ class SocketManager:
                                 uid = f"{source}_{primary_id}"
                             else:
                                 from services.utils import generate_uid
-                                headline = item.get("desc") or item.get("HEADLINE") or item.get("headline") or ""
+                                headline = item.get("desc") or item.get("headline") or ""
                                 uid = generate_uid(source, item.get("symbol") or "", headline, item.get(time_key) or "")
                             self.pushed_ids.add(uid)
                 except: pass
@@ -84,10 +84,9 @@ class SocketManager:
 
                 unsent_items = []
 
-                # 1. Gather all new items from all sources
+                # 1. Gather all new items from NSE
                 sources = {
                     "NSE": (os.path.join(BASE_DIR, "nse_service.json"), "attchmntFile", "an_dt"),
-                    "BSE": (os.path.join(BASE_DIR, "bse_service.json"), "NEWSID", "NEWS_DT")
                 }
 
                 for source, (path, id_key, time_key) in sources.items():
@@ -128,17 +127,13 @@ class SocketManager:
                         item["sm_name"] = item.get("sm_name") or item.get("companyName") or "NSE"
                         item["symbol"]  = item.get("symbol") or "NSE"
                         item["desc"]    = strip_tags(item.get("desc", "Announcement"))
-                    elif source == "BSE":
-                        item["SLONGNAME"] = item.get("SLONGNAME") or item.get("COMPANY_NAME") or "BSE"
-                        item["SCRIP_NAME"] = item.get("SCRIP_NAME") or str(item.get("SCRIP_CD", "BSE"))
-                        item["HEADLINE"]   = strip_tags(item.get("HEADLINE", "Announcement"))
 
                     # A. Send to UI
                     item["source"] = source
                     await self.broadcast(item)
 
-                    # B. Send to Telegram (Only NSE/BSE)
-                    if is_telegram_enabled() and source in ["NSE", "BSE"] and bot_token and chat_id:
+                    # B. Send to Telegram (NSE)
+                    if is_telegram_enabled() and source == "NSE" and bot_token and chat_id:
                         msg = self._build_telegram_msg(item, source)
                         await send_telegram(bot_token, chat_id, msg)
                         await asyncio.sleep(0.5) # Protect Telegram limits
@@ -159,20 +154,11 @@ class SocketManager:
             except:
                 return t_str
 
-        if source == "NSE":
-            symbol, name = item.get("symbol", "-"), item.get("sm_name", "-")
-            an_dt = str(item.get("an_dt", "-"))
-            time_str = an_dt.split(" ")[-1] if " " in an_dt else an_dt
-            time_str = to_12_hour(time_str)
-            pdf_html = f'\n📄 <a href="{item.get("pdf_link", "")}">View PDF</a>' if item.get("pdf_link") else ""
-            return f"🏢 <b>NSE | {name}</b> ({symbol})\n📋 {item.get('desc', '-')}\n🕒 {time_str}\n📊 {item.get('market_type', '-')}{pdf_html}"
-        else:
-            symbol, name = item.get("SCRIP_NAME") or str(item.get("SCRIP_CD", "-")), item.get("SLONGNAME", "-")
-            dt_str = str(item.get("NEWS_DT", "-"))
-            time_str = dt_str.split("T")[1].split(".")[0] if "T" in dt_str else dt_str
-            time_str = to_12_hour(time_str)
-            category = item.get("SUBCATNAME") or item.get("CATEGORYNAME") or "-"
-            pdf_html = f'\n📄 <a href="{item.get("pdf_link", "")}">View PDF</a>' if item.get("pdf_link") else ""
-            return f"🏢 <b>BSE | {name}</b> ({symbol})\n📋 {item.get('HEADLINE', '-')}\n🕒 {time_str}\n📊 {category}{pdf_html}"
+        symbol, name = item.get("symbol", "-"), item.get("sm_name", "-")
+        an_dt = str(item.get("an_dt", "-"))
+        time_str = an_dt.split(" ")[-1] if " " in an_dt else an_dt
+        time_str = to_12_hour(time_str)
+        pdf_html = f'\n📄 <a href="{item.get("pdf_link", "")}">View PDF</a>' if item.get("pdf_link") else ""
+        return f"🏢 <b>NSE | {name}</b> ({symbol})\n📋 {item.get('desc', '-')}\n🕒 {time_str}\n📊 {item.get('market_type', '-')}{pdf_html}"
 
 socket_manager = SocketManager()

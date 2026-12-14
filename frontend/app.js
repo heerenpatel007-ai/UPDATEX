@@ -1,10 +1,8 @@
 const API_BASE  = window.location.origin;
 const WS_URL    = `${API_BASE.replace(/^http/, 'ws')}/ws`;
-const container = document.getElementById("data-container");
 const statusEl  = document.getElementById("backend-status");
 
 let ws = null;
-let allItems = [];
 const notifySound = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
 notifySound.volume = 0.5;
 
@@ -22,28 +20,10 @@ function formatTime12Hour(timeStr) {
     return `${padHours}:${mins}${secs} ${ampm}`;
 }
 
-// ── Normalize NSE / BSE to a single display format ─────────
+// ── Normalize NSE item to display format ────────────────────────────────────
 function normalize(item) {
     const src = item.source || '';
-    
-    if (src === 'BSE') {
-        const t = item.NEWS_DT || '';
-        let pdf = item.pdf_link || '';
-        if (!pdf && item.ATTACHMENTNAME) {
-            pdf = `https://www.bseindia.com/xml-data/corpfiling/AttachLive/${item.ATTACHMENTNAME}`;
-        }
-        let parsedTime = t.includes('T') ? t.split('T')[1].split('.')[0] : t;
-        return {
-            source:      'BSE',
-            name:        item.SLONGNAME  || item.COMPANY_NAME || item.SLNAME || '-',
-            symbol:      item.SCRIP_NAME || String(item.SCRIP_CD || '-'),
-            headline:    item.HEADLINE   || item.SUBCATNAME || '-',
-            time:        formatTime12Hour(parsedTime),
-            category:    item.CATEGORYNAME || item.SUBCATNAME || '-',
-            pdf_link:    pdf,
-        };
-    } 
-    
+
     if (src === 'NSE') {
         const t = item.an_dt || '';
         let pdf = item.pdf_link || '';
@@ -145,8 +125,6 @@ function prependCard(item) {
     if (seenItems.has(itemKey)) return;
     seenItems.add(itemKey);
 
-    const source = (item.source || '').toLowerCase();
-    if (source === 'bse') return;
     const colId = 'feed-nse';
     
     const container = document.getElementById(colId);

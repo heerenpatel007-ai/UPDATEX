@@ -4,7 +4,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="/brand_logo.png">
     <title>UPDATEX | Admin Panel</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -522,7 +521,7 @@
         /* Mini status grid */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(2, 1fr);
             gap: 14px;
         }
 
@@ -677,7 +676,7 @@
                                 <span id="telegram-badge" class="state-badge off">OFF</span>
                             </div>
                             <p class="setting-desc">
-                                Send real-time NSE &amp; BSE corporate announcement alerts to your Telegram channel. Turning this off pauses outgoing Telegram messages while keeping the live web dashboard active.
+                                Send real-time NSE corporate announcement alerts to your Telegram channel. Turning this off pauses outgoing Telegram messages while keeping the live web dashboard active.
                             </p>
                             <div class="setting-meta">
                                 <span id="telegram-config-dot" class="meta-dot"></span>
@@ -699,10 +698,6 @@
                     <div class="stat-box">
                         <div class="stat-label">NSE Items Today</div>
                         <div id="stat-nse" class="stat-value">--</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-label">BSE Items Today</div>
-                        <div id="stat-bse" class="stat-value">--</div>
                     </div>
                     <div class="stat-box">
                         <div class="stat-label">Active Dashboard Clients</div>
@@ -734,7 +729,6 @@
         const statusDot = document.getElementById("status-dot");
         const backendStatus = document.getElementById("backend-status");
         const statNse = document.getElementById("stat-nse");
-        const statBse = document.getElementById("stat-bse");
         const statWs = document.getElementById("stat-ws");
         const toastEl = document.getElementById("toast");
 
@@ -876,7 +870,6 @@
                 statusDot.classList.remove("offline");
                 backendStatus.textContent = data.status === "online" ? "Connected" : data.status;
                 statNse.textContent = data.services?.NSE?.count ?? 0;
-                statBse.textContent = data.services?.BSE?.count ?? 0;
                 statWs.textContent = data.websockets ?? 0;
             } catch (err) {
                 statusDot.classList.add("offline");

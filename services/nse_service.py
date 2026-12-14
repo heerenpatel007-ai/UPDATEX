@@ -9,16 +9,6 @@ load_dotenv()
 # ── Configuration ─────────────────────────────────────────────────────────────
 JSON_FILE = os.path.join(os.path.dirname(__file__), "nse_service.json")
 
-BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-CHAT_ID   = os.getenv("TELEGRAM_CHAT_ID")
-
-# Rotate User-Agents to reduce bot detection
-USER_AGENTS = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 Edg/124.0.0.0",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
-]
-
 # NSE requires cookies from the homepage before API calls work
 COOKIE_SEED_URLS = [
     "https://www.nseindia.com/",

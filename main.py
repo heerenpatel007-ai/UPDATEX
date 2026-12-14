@@ -1,4 +1,4 @@
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Request, Response, HTTPException
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, Response, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -7,22 +7,16 @@ import hashlib
 import hmac
 import json
 import os
-import re
-import shutil
 import time
 from contextlib import asynccontextmanager
 from dotenv import load_dotenv
-from datetime import datetime, timedelta
 
 from services.socket_manager  import socket_manager
 from services.nse_service     import run_nse_worker
-from services.bse_service     import run_bse_worker
 from services.settings_store  import get_settings, update_settings, is_telegram_enabled
 from services.Extra.angel_one import angel_service
 import aiohttp
 from pydantic import BaseModel
-from typing import List
-import pytz
 import yfinance as yf
 
 load_dotenv()
@@ -32,12 +26,10 @@ BASE_DIR      = os.path.dirname(os.path.abspath(__file__))
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Load Angel One Token Map and Session
+    # Load Angel One Token Map (WebSocket disabled until needed in future)
     try:
         print("[AngelOne] Loading tokens on boot...")
         await angel_service.load_tokens()
-        # Fire session connect in background so boot doesn't hang if credentials are wrong
-        asyncio.create_task(asyncio.to_thread(angel_service.connect_websocket))
     except Exception as ae:
         print(f"[AngelOne Boot Warning] {ae}")
 
@@ -45,7 +37,6 @@ async def lifespan(app: FastAPI):
     tasks = [
         asyncio.create_task(socket_manager.watch_and_broadcast()),
         asyncio.create_task(run_nse_worker()),
-        asyncio.create_task(run_bse_worker()),
         asyncio.create_task(keep_alive_task()),
     ]
     print("[UPDATEX] All services started (including Keep-Alive).")
@@ -105,7 +96,7 @@ async def websocket_endpoint(websocket: WebSocket):
 async def get_status():
     services_dir = os.path.join(os.path.dirname(__file__), "services")
     services = {}
-    for name, fname in [("NSE", "nse_service.json"), ("BSE", "bse_service.json")]:
+    for name, fname in [("NSE", "nse_service.json")]:
         fpath = os.path.join(services_dir, fname)
         count = 0
         if os.path.exists(fpath):
@@ -125,11 +116,10 @@ async def get_status():
 async def get_feed():
     services_dir = os.path.join(os.path.dirname(__file__), "services")
     result = []
-    
+
     # Mapping of filename to source tag
     sources = {
         "nse_service.json": "NSE",
-        "bse_service.json": "BSE"
     }
     
     for fname, source in sources.items():
@@ -182,7 +172,6 @@ async def analyze_script(symbol: str):
         analysis = {}
         
         if not hist_df.empty:
-            import pandas as pd
             # Current/last close price is our LTP
             ltp = float(hist_df.iloc[-1]['Close'])
             
@@ -410,91 +399,6 @@ async def update_admin_settings(payload: AdminSettingsUpdate, request: Request):
         **updated,
         "telegram_configured": bot_configured,
     }
-
-
-@app.get("/api/indexview/options")
-async def get_indexview_options(index: str = "NIFTY"):
-    return await angel_service.get_index_options_chain(index_name=index, count_each=5)
-
-
-@app.get("/api/indexview/candles")
-async def get_indexview_candles(
-    token: str,
-    interval: str = "5m",
-    exchange: str = "NFO",
-):
-    return await angel_service.get_option_candles(
-        token=token,
-        exchange=exchange,
-        interval=interval,
-    )
-
-
-@app.websocket("/ws/indexview/{exchange}/{token}")
-async def indexview_websocket(websocket: WebSocket, exchange: str, token: str):
-    await websocket.accept()
-    exch = exchange.upper()
-
-    if not angel_service.is_configured():
-        await websocket.send_json({
-            "type": "status",
-            "live": False,
-            "reason": "angel_not_configured",
-        })
-        try:
-            while True:
-                await websocket.receive_text()
-        except WebSocketDisconnect:
-            return
-
-    q = await angel_service.subscribe_queue(token, exch)
-    IST_OFFSET = 19800
-
-    try:
-        while True:
-            try:
-                tick = await asyncio.wait_for(q.get(), timeout=3.0)
-                ltp_raw = tick.get("last_traded_price")
-                if ltp_raw is None:
-                    continue
-                ltp = round(float(ltp_raw) / 100.0, 2)
-                prev_close_raw = tick.get("closed_price")
-                atp_raw = tick.get("average_traded_price")
-                exch_ts_ms = tick.get("exchange_timestamp")
-                ts_sec = int(exch_ts_ms / 1000) if exch_ts_ms else int(time.time())
-
-                await websocket.send_json({
-                    "type": "tick",
-                    "token": str(token),
-                    "ltp": ltp,
-                    "prev_close": round(float(prev_close_raw) / 100.0, 2) if prev_close_raw else None,
-                    "atp": round(float(atp_raw) / 100.0, 2) if atp_raw else None,
-                    "volume": int(tick.get("volume_trade_for_the_day", 0) or 0),
-                    "oi": int(tick.get("open_interest", 0) or 0),
-                    "time": ts_sec + IST_OFFSET,
-                })
-            except asyncio.TimeoutError:
-                # Fallback REST LTP poll if socket tick hasn't arrived yet
-                if not angel_service.is_connected:
-                    ltp_map = await angel_service.get_batch_ltp(exch, [token])
-                    ltp = ltp_map.get(str(token))
-                    if ltp is not None:
-                        await websocket.send_json({
-                            "type": "tick",
-                            "token": str(token),
-                            "ltp": round(float(ltp), 2),
-                            "time": int(time.time()) + IST_OFFSET,
-                            "source": "poll",
-                        })
-                else:
-                    # Keep WebSocket alive with a lightweight heartbeat
-                    await websocket.send_json({"type": "heartbeat"})
-    except WebSocketDisconnect:
-        pass
-    except Exception as e:
-        print(f"[IndexView WS Error] {exch}:{token} -> {e}")
-    finally:
-        await angel_service.unsubscribe_queue(token, q, exch)
 
 
 @app.get("/admin")

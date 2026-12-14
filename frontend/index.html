@@ -4,7 +4,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="brand_logo.png">
     <title>UPDATEX | Pro Market Intelligence</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -320,60 +319,17 @@
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
-        
-        /* Listings Tabbed UI */
-        .listing-tabs {
-            display: flex;
-            gap: 4px;
-            margin-bottom: 12px;
-            background: rgba(0, 0, 0, 0.03);
-            padding: 4px;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-        }
-        .listing-tab {
-            flex: 1;
-            background: transparent;
-            border: none;
-            color: var(--text-secondary);
-            font-size: 0.7rem;
-            font-weight: 600;
-            padding: 6px 4px;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            text-align: center;
-        }
-        .listing-tab:hover {
-            color: var(--text-primary);
-            background: rgba(0, 0, 0, 0.05);
-        }
-        .listing-tab.active {
-            background: rgba(61, 138, 255, 0.15);
-            color: var(--accent-blue);
-            box-shadow: 0 0 10px rgba(61, 138, 255, 0.1);
-        }
-        .listing-pane {
-            display: none;
-            flex-direction: column;
-            gap: 12px;
-            flex: 1;
-            overflow-y: auto;
-            padding-right: 4px;
-        }
-        .listing-pane.active {
-            display: flex;
-        }
 
-        /* --- Analysis Tab Styles --- */
+        /* --- Analysis Tab Styles (Ultra-Compact for Full Table View) --- */
         .search-wrapper {
             position: relative;
-            margin-bottom: 20px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
         }
         .search-wrapper input {
             width: 100%;
-            padding: 14px 20px;
-            font-size: 1rem;
+            padding: 8px 14px;
+            font-size: 0.9rem;
             border: 1px solid var(--border-color);
             border-radius: 8px;
             background: var(--card-bg);
@@ -402,10 +358,10 @@
             margin-top: 4px;
         }
         .autocomplete-items div {
-            padding: 12px 20px;
+            padding: 8px 14px;
             cursor: pointer;
             border-bottom: 1px solid var(--border-color);
-            font-size: 0.95rem;
+            font-size: 0.88rem;
         }
         .autocomplete-items div:hover, .autocomplete-active {
             background-color: var(--card-hover);
@@ -415,46 +371,124 @@
         .analysis-results {
             background: var(--card-bg);
             border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 24px;
+            border-radius: 10px;
+            padding: 10px 14px;
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 8px;
             overflow: hidden;
             flex: 1;
+            min-height: 0;
         }
         .script-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding-bottom: 16px;
+            padding-bottom: 6px;
             border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
         }
         .script-header h2 {
             margin: 0;
-            font-size: 1.8rem;
+            font-size: 1.15rem;
             color: var(--accent-blue);
+            letter-spacing: 0.3px;
         }
         .ltp-box {
-            text-align: right;
+            display: inline-flex;
+            align-items: baseline;
+            gap: 6px;
         }
         .ltp-label {
-            display: block;
-            font-size: 0.75rem;
+            font-size: 0.7rem;
+            font-weight: 600;
             color: var(--text-secondary);
             text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 4px;
+            letter-spacing: 0.8px;
         }
         .ltp-value {
-            font-size: 1.6rem;
+            font-size: 1.15rem;
             font-weight: 700;
             color: var(--text-primary);
         }
+        .metrics-strip {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        @media (max-width: 1180px) {
+            .metrics-strip {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+        .metric-card {
+            padding: 6px 8px;
+            border-radius: 7px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-width: 0;
+        }
+        .metric-card.blue {
+            background: rgba(37, 99, 235, 0.05);
+            border: 1px solid rgba(37, 99, 235, 0.12);
+        }
+        .metric-card.purple {
+            background: rgba(168, 85, 247, 0.05);
+            border: 1px solid rgba(168, 85, 247, 0.12);
+        }
+        .metric-label {
+            font-size: 0.62rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .metric-val {
+            font-size: 0.84rem;
+            font-weight: 700;
+            margin-top: 2px;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .metric-sub {
+            font-size: 0.72rem;
+            font-weight: 600;
+            line-height: 1.3;
+            margin-top: 1px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .history-section {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .history-title {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            flex-shrink: 0;
+        }
         .table-container {
             overflow-x: auto;
-            flex: 1;
             overflow-y: auto;
+            flex: 1;
+            min-height: 0;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
         }
         .historical-table {
             width: 100%;
@@ -462,22 +496,28 @@
             text-align: left;
         }
         .historical-table th, .historical-table td {
-            padding: 12px 16px;
+            padding: 7px 12px;
             border-bottom: 1px solid var(--border-color);
         }
         .historical-table th {
-            font-size: 0.8rem;
+            font-size: 0.72rem;
+            font-weight: 700;
             color: var(--text-secondary);
             text-transform: uppercase;
-            background: rgba(0,0,0,0.02);
+            background: #f1f5f9;
             position: sticky;
             top: 0;
+            z-index: 2;
+            box-shadow: inset 0 -1px 0 var(--border-color);
+        }
+        .historical-table tbody tr:hover {
+            background: #f8fafc;
         }
         .historical-table td {
-            font-size: 0.95rem;
+            font-size: 0.84rem;
         }
-        .up-day { color: var(--success); }
-        .down-day { color: #ef4444; }
+        .up-day { color: var(--success); font-weight: 600; }
+        .down-day { color: #ef4444; font-weight: 600; }
     </style>
 </head>
 
@@ -492,7 +532,6 @@
                 <div class="main-tabs">
                     <button class="main-tab active" data-target="announcements">Announcements</button>
                     <button class="main-tab" data-target="check-script">Check Script</button>
-                    <button class="main-tab" data-target="indexview">IndexView</button>
                 </div>
             </div>
 
@@ -541,52 +580,48 @@
                                     <span id="script-ltp" class="ltp-value">--</span>
                                 </div>
                             </div>
-                            
-                            <div id="analysis-dashboard" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px;">
-                                <div style="background: rgba(37, 99, 235, 0.05); padding: 15px; border-radius: 8px; border: 1px solid rgba(37, 99, 235, 0.1);">
-                                    <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Overall Trend</div>
-                                    <div id="trend-val" style="font-size: 1.1rem; font-weight: 700; margin-top: 5px; color: var(--text-primary);">--</div>
+
+                            <!-- All 8 Trend & Momentum Metrics in One Compact Strip -->
+                            <div id="analysis-dashboard" class="metrics-strip">
+                                <div class="metric-card blue">
+                                    <div class="metric-label">Trend</div>
+                                    <div id="trend-val" class="metric-val">--</div>
                                 </div>
-                                <div style="background: rgba(37, 99, 235, 0.05); padding: 15px; border-radius: 8px; border: 1px solid rgba(37, 99, 235, 0.1);">
-                                    <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Moving Averages</div>
-                                    <div style="font-size: 0.9rem; font-weight: 600; margin-top: 5px;">50 SMA: <span id="sma50-val">--</span></div>
-                                    <div style="font-size: 0.9rem; font-weight: 600; margin-top: 2px;">200 SMA: <span id="sma200-val">--</span></div>
+                                <div class="metric-card blue">
+                                    <div class="metric-label">Moving Avgs</div>
+                                    <div class="metric-sub">50: <span id="sma50-val">--</span></div>
+                                    <div class="metric-sub">200: <span id="sma200-val">--</span></div>
                                 </div>
-                                <div style="background: rgba(37, 99, 235, 0.05); padding: 15px; border-radius: 8px; border: 1px solid rgba(37, 99, 235, 0.1);">
-                                    <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Key Levels (52W)</div>
-                                    <div style="font-size: 0.9rem; font-weight: 600; margin-top: 5px; color: var(--success);">Resistance: <span id="res-val">--</span></div>
-                                    <div style="font-size: 0.9rem; font-weight: 600; margin-top: 2px; color: #ef4444;">Support: <span id="sup-val">--</span></div>
+                                <div class="metric-card blue">
+                                    <div class="metric-label">52W Levels</div>
+                                    <div class="metric-sub" style="color: var(--success);">R: <span id="res-val">--</span></div>
+                                    <div class="metric-sub" style="color: #ef4444;">S: <span id="sup-val">--</span></div>
                                 </div>
-                            </div>
-                            
-                            <!-- Momentum Factors Grid -->
-                            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-primary); margin-top: 10px; margin-bottom: -5px;">⚡ Instant Momentum Signals</div>
-                            <div id="momentum-dashboard" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; margin-bottom: 20px;">
-                                <div style="background: rgba(168, 85, 247, 0.05); padding: 15px; border-radius: 8px; border: 1px solid rgba(168, 85, 247, 0.1);">
-                                    <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">VWAP (Intraday)</div>
-                                    <div id="vwap-val" style="font-size: 1.1rem; font-weight: 700; margin-top: 5px; color: var(--text-primary);">--</div>
+                                <div class="metric-card purple">
+                                    <div class="metric-label">VWAP</div>
+                                    <div id="vwap-val" class="metric-val">--</div>
                                 </div>
-                                <div style="background: rgba(168, 85, 247, 0.05); padding: 15px; border-radius: 8px; border: 1px solid rgba(168, 85, 247, 0.1);">
-                                    <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Volume Spike (vs 10d)</div>
-                                    <div id="vol-spike-val" style="font-size: 1.1rem; font-weight: 700; margin-top: 5px; color: var(--text-primary);">--</div>
+                                <div class="metric-card purple">
+                                    <div class="metric-label">Vol Spike</div>
+                                    <div id="vol-spike-val" class="metric-val">--</div>
                                 </div>
-                                <div style="background: rgba(168, 85, 247, 0.05); padding: 15px; border-radius: 8px; border: 1px solid rgba(168, 85, 247, 0.1);">
-                                    <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">Today's Action</div>
-                                    <div style="font-size: 0.9rem; font-weight: 600; margin-top: 5px;">Change: <span id="pct-change-val">--</span></div>
-                                    <div style="font-size: 0.9rem; font-weight: 600; margin-top: 2px;">From High: <span id="dist-high-val">--</span></div>
+                                <div class="metric-card purple">
+                                    <div class="metric-label">Today</div>
+                                    <div class="metric-sub">Chg: <span id="pct-change-val">--</span></div>
+                                    <div class="metric-sub">Hi: <span id="dist-high-val">--</span></div>
                                 </div>
-                                <div style="background: rgba(168, 85, 247, 0.05); padding: 15px; border-radius: 8px; border: 1px solid rgba(168, 85, 247, 0.1);">
-                                    <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">3-Period RSI</div>
-                                    <div id="rsi-val" style="font-size: 1.1rem; font-weight: 700; margin-top: 5px; color: var(--text-primary);">--</div>
+                                <div class="metric-card purple">
+                                    <div class="metric-label">3-Period RSI</div>
+                                    <div id="rsi-val" class="metric-val">--</div>
                                 </div>
-                                <div style="background: rgba(168, 85, 247, 0.05); padding: 15px; border-radius: 8px; border: 1px solid rgba(168, 85, 247, 0.1);">
-                                    <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">MACD Status</div>
-                                    <div id="macd-val" style="font-size: 1.1rem; font-weight: 700; margin-top: 5px; color: var(--text-primary);">--</div>
+                                <div class="metric-card purple">
+                                    <div class="metric-label">MACD</div>
+                                    <div id="macd-val" class="metric-val">--</div>
                                 </div>
                             </div>
-                            
-                            <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
-                                <h3 style="font-size: 1rem; color: var(--text-secondary); margin-bottom: 12px;">Last 30 Days (Daily)</h3>
+
+                            <div class="history-section">
+                                <h3 class="history-title">Last 30 Days (Daily)</h3>
                                 <div class="table-container">
                                     <table class="historical-table" id="historical-table">
                                         <thead>
@@ -608,8 +643,6 @@
                         </div>
                     </div>
                 </div>
-
-                <div id="tab-indexview" class="main-tab-pane"></div>
 
             </section>
         </main>
