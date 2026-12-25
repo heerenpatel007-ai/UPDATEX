@@ -1,10 +1,7 @@
 import json, asyncio, os, time
 from curl_cffi import requests
 from datetime import datetime
-from dotenv import load_dotenv
 import pytz
-
-load_dotenv()
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 JSON_FILE = os.path.join(os.path.dirname(__file__), "nse_service.json")
@@ -17,7 +14,7 @@ COOKIE_SEED_URLS = [
 ]
 
 # ── Session Factory ────────────────────────────────────────────────────────────
-def make_session(ua_index: int = 0):
+def make_session():
     """Create a fresh session impersonating Chrome to bypass Akamai."""
     # DO NOT override headers manually when using impersonate, it breaks the fingerprint
     session = requests.Session(impersonate="chrome")
@@ -123,8 +120,7 @@ async def run_nse_worker():
     last_reset_date = datetime.now(pytz.timezone("Asia/Kolkata")).date()
 
     # ── Session setup (NON-BLOCKING via asyncio.to_thread) ────────────────────
-    ua_index = 0
-    session  = make_session(ua_index)
+    session = make_session()
 
     # FIX: Run blocking cookie seeding in a thread so it doesn't block the event loop
     await asyncio.to_thread(init_cookies, session)
@@ -134,14 +130,13 @@ async def run_nse_worker():
 
     # ── Inner fetch (always runs in a thread) ─────────────────────────────────
     def fetch_nse():
-        nonlocal last_cookie_time, session, ua_index
+        nonlocal last_cookie_time, session
 
         current_time = time.time()
 
         # Refresh cookies on schedule
         if (current_time - last_cookie_time) > COOKIE_REFRESH:
-            ua_index += 1
-            session = make_session(ua_index)
+            session = make_session()
             ok = init_cookies(session)
             last_cookie_time = current_time
             if ok:
@@ -180,8 +175,7 @@ async def run_nse_worker():
 
                 elif resp.status_code in (401, 403):
                     print(f"[NSE] {idx}: Got {resp.status_code} — forcing session & cookie recreation.")
-                    ua_index += 1
-                    session = make_session(ua_index)
+                    session = make_session()
                     init_cookies(session)
                     last_cookie_time = time.time()
 
@@ -219,8 +213,7 @@ async def run_nse_worker():
                 clear_json()
                 last_reset_date = current_date
                 # Also recreate session on new day
-                ua_index += 1
-                session = make_session(ua_index)
+                session = make_session()
                 await asyncio.to_thread(init_cookies, session)
                 last_cookie_time = time.time()
 

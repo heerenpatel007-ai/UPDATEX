@@ -10,11 +10,7 @@ curl-cffi
 pydantic
 python-dotenv
 
-# Data & Exchange APIs
+# Data & Market APIs
 pandas
-smartapi-python
 pytz
-pyotp
-logzero
-websocket-client
 yfinance

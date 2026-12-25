@@ -3,35 +3,63 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 import asyncio
+import csv
 import hashlib
 import hmac
+import io
 import json
 import os
 import time
 from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 
-from services.socket_manager  import socket_manager
-from services.nse_service     import run_nse_worker
-from services.settings_store  import get_settings, update_settings, is_telegram_enabled
-from services.Extra.angel_one import angel_service
+from curl_cffi import requests as cffi_requests
+from services.socket_manager import socket_manager
+from services.nse_service    import run_nse_worker
+from services.settings_store import get_settings, update_settings, is_telegram_enabled
 import aiohttp
 from pydantic import BaseModel
 import yfinance as yf
 
 load_dotenv()
 
-BASE_DIR      = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+NSE_SCRIPTS: list[str] = []
+
+
+def _fetch_nse_scripts_sync() -> list[str]:
+    """Fetch official NSE Equity + SME symbol lists for Check Script autocomplete."""
+    symbols = set()
+    urls = [
+        "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv",
+        "https://nsearchives.nseindia.com/emerge/corporates/content/SME_EQUITY_L.csv",
+    ]
+    session = cffi_requests.Session(impersonate="chrome")
+    for url in urls:
+        try:
+            resp = session.get(url, timeout=15)
+            if resp.status_code == 200 and resp.text:
+                reader = csv.reader(io.StringIO(resp.text))
+                header = next(reader, None)
+                if header:
+                    for row in reader:
+                        if row and row[0].strip():
+                            symbols.add(row[0].strip().upper())
+        except Exception as e:
+            print(f"[NSE Scripts Warning] Failed to fetch {url}: {e}")
+    return sorted(symbols)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Load Angel One Token Map (WebSocket disabled until needed in future)
+    # Load official NSE symbols for Check Script autocomplete
+    global NSE_SCRIPTS
     try:
-        print("[AngelOne] Loading tokens on boot...")
-        await angel_service.load_tokens()
-    except Exception as ae:
-        print(f"[AngelOne Boot Warning] {ae}")
+        print("[UPDATEX] Loading NSE scripts list...")
+        NSE_SCRIPTS = await asyncio.to_thread(_fetch_nse_scripts_sync)
+        print(f"[UPDATEX] Loaded {len(NSE_SCRIPTS)} NSE symbols.")
+    except Exception as e:
+        print(f"[UPDATEX Boot Warning] Could not load NSE symbols: {e}")
 
     # Start all background services on boot
     tasks = [
@@ -146,13 +174,9 @@ async def get_feed():
 
 @app.get("/api/scripts")
 async def get_scripts():
-    if not angel_service.token_map:
+    if not NSE_SCRIPTS:
         return {"status": "loading", "message": "Scripts are still loading...", "scripts": []}
-    
-    # Extract unique symbols from the token map
-    # Some keys are numeric tokens or lowercase, we want uppercase alphabetic symbols mostly.
-    scripts = sorted([k for k in angel_service.token_map.keys() if isinstance(k, str) and not k.isdigit()])
-    return {"status": "success", "scripts": scripts}
+    return {"status": "success", "scripts": NSE_SCRIPTS}
 
 @app.get("/api/analyze/{symbol}")
 async def analyze_script(symbol: str):

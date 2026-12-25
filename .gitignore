@@ -22,15 +22,9 @@ ENV/
 *.log
 logs/
 
-# ── Runtime-generated Service Data (large, changes daily) ──
+# ── Runtime-generated Service Data (changes daily) ─────────
 services/nse_service.json
-services/bse_service.json
-services/ipo_service.json
-services/listing_service.json
 services/settings.json
-
-# ── FileLock temp files ────────────────────────────────────
-services/*.lock
 
 # ── OS ────────────────────────────────────────────────────
 .DS_Store

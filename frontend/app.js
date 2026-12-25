@@ -50,7 +50,7 @@ let seenItems = new Set();
 
 // ── Build card HTML ─────────────────────────────────────────────────────────
 function createCard(item) {
-    const tagColor = item.source === 'NSE' ? '#3d8aff' : (item.source === 'BSE' ? '#a855f7' : '#3fb950');
+    const tagColor = item.source === 'NSE' ? '#3d8aff' : '#3fb950';
     const pdfBtn = item.pdf_link
         ? `<a href="${item.pdf_link}" target="_blank" class="pdf-link"><span>📄</span> View PDF</a>`
         : '';
@@ -95,7 +95,7 @@ document.addEventListener('click', (e) => {
     const btn = e.target.closest('.analyze-btn');
     if (btn) {
         const symbol = btn.getAttribute('data-symbol');
-        if (!symbol || symbol === '-' || symbol === 'NSE' || symbol === 'BSE') {
+        if (!symbol || symbol === '-' || symbol === 'NSE') {
             alert('No valid script symbol found for this announcement.');
             return;
         }
